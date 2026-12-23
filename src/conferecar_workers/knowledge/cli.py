@@ -1,6 +1,7 @@
 import typer
 
 from conferecar_workers.common.config import get_settings
+from conferecar_workers.common.logging import get_logger
 from conferecar_workers.common.messaging import RabbitMqEventPublisher
 from conferecar_workers.knowledge.collectors.reddit import RedditCollector
 from conferecar_workers.knowledge.collectors.youtube import YouTubeCollector
@@ -13,6 +14,7 @@ from conferecar_workers.knowledge.llm.extractor import (
 from conferecar_workers.knowledge.service import KnowledgePipelineService
 
 app = typer.Typer(help="ConfereCar Knowledge Worker CLI (ETL + LLM + Consensus).")
+logger = get_logger(__name__)
 
 
 def _build_service() -> tuple[KnowledgePipelineService, object]:
@@ -58,13 +60,31 @@ def run_pipeline(
     yt = YouTubeCollector(api_key=settings.youtube_api_key)
     sources = []
     for vid in video_id:
-        sources.append(yt.fetch_transcript(vid))
-        comments = yt.fetch_top_comments(vid)
-        if comments is not None:
-            sources.append(comments)
+        try:
+            sources.append(yt.fetch_transcript(vid))
+        except Exception as exc:
+            logger.warning("Skipping transcript for video %s: %s", vid, exc)
+
+        if settings.youtube_api_key:
+            try:
+                metadata = yt.fetch_video_metadata(vid)
+                if metadata is not None:
+                    sources.append(metadata)
+            except Exception as exc:
+                logger.warning("Skipping metadata for video %s: %s", vid, exc)
+
+            try:
+                comments = yt.fetch_top_comments(vid)
+                if comments is not None:
+                    sources.append(comments)
+            except Exception as exc:
+                logger.warning("Skipping comments for video %s: %s", vid, exc)
 
     if reddit_query:
-        sources.extend(RedditCollector().search_subreddit(reddit_query))
+        try:
+            sources.extend(RedditCollector().search_subreddit(reddit_query))
+        except Exception as exc:
+            logger.warning("Skipping Reddit search for query %r: %s", reddit_query, exc)
 
     service, session = _build_service()
     try:

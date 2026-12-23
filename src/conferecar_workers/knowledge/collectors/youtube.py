@@ -46,7 +46,38 @@ class YouTubeCollector:
             clean_text=clean_noise_text(joined),
         )
 
-    def fetch_top_comments(self, video_id: str, max_results: int = 30) -> CollectedSource | None:
+    def fetch_video_metadata(self, video_id: str) -> CollectedSource | None:
+        if not self._api_key:
+            return None
+        params = {
+            "part": "snippet",
+            "id": video_id,
+            "key": self._api_key,
+        }
+        with httpx.Client(timeout=self._timeout) as client:
+            response = client.get(
+                "https://www.googleapis.com/youtube/v3/videos",
+                params=params,
+            )
+            response.raise_for_status()
+            data = response.json()
+
+        items = data.get("items", [])
+        if not items:
+            return None
+        snippet = items[0].get("snippet", {})
+        raw = f"{snippet.get('title', '')}. {snippet.get('description', '')}"
+        cleaned = clean_noise_text(raw)
+        if not cleaned:
+            return None
+        return CollectedSource(
+            source_type="YOUTUBE_METADATA",
+            external_id=f"{video_id}:metadata",
+            source_url=f"https://www.youtube.com/watch?v={video_id}",
+            clean_text=cleaned,
+        )
+
+    def fetch_top_comments(self, video_id: str, max_results: int = 40) -> CollectedSource | None:
         if not self._api_key:
             return None
         params = {
