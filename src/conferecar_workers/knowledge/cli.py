@@ -5,7 +5,11 @@ from conferecar_workers.common.messaging import RabbitMqEventPublisher
 from conferecar_workers.knowledge.collectors.reddit import RedditCollector
 from conferecar_workers.knowledge.collectors.youtube import YouTubeCollector
 from conferecar_workers.knowledge.db.session import get_knowledge_session
-from conferecar_workers.knowledge.llm.extractor import OpenAiKnowledgeExtractor
+from conferecar_workers.knowledge.llm.extractor import (
+    GeminiKnowledgeExtractor,
+    KnowledgeExtractor,
+    OpenAiKnowledgeExtractor,
+)
 from conferecar_workers.knowledge.service import KnowledgePipelineService
 
 app = typer.Typer(help="ConfereCar Knowledge Worker CLI (ETL + LLM + Consensus).")
@@ -14,16 +18,22 @@ app = typer.Typer(help="ConfereCar Knowledge Worker CLI (ETL + LLM + Consensus).
 def _build_service() -> tuple[KnowledgePipelineService, object]:
     settings = get_settings()
     session = get_knowledge_session()
-    extractor = (
-        OpenAiKnowledgeExtractor(
+    extractor: KnowledgeExtractor | None = None
+    if settings.gemini_api_key and settings.llm_provider.lower() != "openai":
+        extractor = GeminiKnowledgeExtractor(
+            api_key=settings.gemini_api_key,
+            base_url=settings.gemini_base_url,
+            llm_model=settings.gemini_model,
+            embedding_model=settings.gemini_embedding_model,
+            embedding_dimensions=settings.embedding_dimensions,
+        )
+    elif settings.openai_api_key:
+        extractor = OpenAiKnowledgeExtractor(
             api_key=settings.openai_api_key,
             base_url=settings.openai_base_url,
             llm_model=settings.llm_model,
             embedding_model=settings.embedding_model,
         )
-        if settings.openai_api_key
-        else None
-    )
     service = KnowledgePipelineService(
         session=session,
         extractor=extractor,

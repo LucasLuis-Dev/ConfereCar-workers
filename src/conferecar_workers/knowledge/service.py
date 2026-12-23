@@ -59,7 +59,7 @@ class KnowledgePipelineService:
         min_support: int = 2,
     ) -> KnowledgeDraft | None:
         if self._extractor is None:
-            raise RuntimeError("OPENAI_API_KEY is required to run the LLM extraction pipeline.")
+            raise RuntimeError("GEMINI_API_KEY or OPENAI_API_KEY is required to run the LLM extraction pipeline.")
         if not sources:
             return None
 

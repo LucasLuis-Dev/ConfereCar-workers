@@ -18,6 +18,14 @@ class WorkerSettings(BaseSettings):
     fipe_base_url: str = "https://parallelum.com.br/fipe/api/v1"
 
     youtube_api_key: str | None = None
+
+    llm_provider: str = "gemini"
+    gemini_api_key: str | None = None
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    gemini_model: str = "gemini-flash-lite-latest"
+    gemini_embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 1536
+
     openai_api_key: str | None = None
     openai_base_url: str = "https://api.openai.com/v1"
     llm_model: str = "gpt-4o-mini"
