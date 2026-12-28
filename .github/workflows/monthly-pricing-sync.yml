@@ -1,0 +1,64 @@
+name: Monthly Pricing Sync (FIPE + Maintenance Basket)
+
+on:
+  schedule:
+    # Runs on day 5 of every month at 06:00 UTC (after monthly FIPE publication)
+    - cron: '0 6 5 * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Sync mode (all, fipe, or basket)'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - fipe
+          - basket
+      limit:
+        description: 'Optional max number of vehicles (leave empty for all)'
+        required: false
+        default: ''
+        type: string
+      dry_run:
+        description: 'Run without writing changes to the API'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: monthly-pricing-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install workers package
+        run: pip install -e .
+
+      - name: Run monthly pricing sync
+        env:
+          CATALOG_API_BASE_URL: ${{ secrets.CONFERECAR_API_BASE_URL }}
+          WORKER_SYNC_SECRET: ${{ secrets.WORKER_SYNC_SECRET }}
+          MERCADOLIVRE_ACCESS_TOKEN: ${{ secrets.MERCADOLIVRE_ACCESS_TOKEN }}
+          FIPE_API_TOKEN: ${{ secrets.FIPE_API_TOKEN }}
+        run: |
+          ARGS="--mode ${{ inputs.mode || 'all' }}"
+          if [ -n "${{ inputs.limit }}" ]; then
+            ARGS="$ARGS --limit ${{ inputs.limit }}"
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          conferecar-pricing run-monthly $ARGS

@@ -104,5 +104,16 @@ Com o `ConfereCar-infra` ativo (`localhost:5433`):
 ```powershell
 .\.venv\Scripts\pytest.exe -v
 .\.venv\Scripts\python.exe -m conferecar_workers.pricing.cli --help
+.\.venv\Scripts\python.exe -m conferecar_workers.pricing.cli run-monthly --mode fipe --limit 5 --dry-run
 .\.venv\Scripts\python.exe -m conferecar_workers.knowledge.cli --help
 ```
+
+## 8. Rotina Mensal Automática (GitHub Actions)
+
+O workflow `.github/workflows/monthly-pricing-sync.yml` roda todo **dia 5 às 06:00 UTC** (após a publicação mensal da Tabela FIPE) e também pode ser disparado manualmente via `workflow_dispatch` (opções `mode`, `limit` e `dry_run`).
+
+Secrets necessários no repositório `ConfereCar-workers`:
+- `CONFERECAR_API_BASE_URL`: URL pública da `ConfereCar-api` (ex.: Render).
+- `WORKER_SYNC_SECRET`: mesmo segredo configurado na variável `WORKER_SYNC_SECRET` da `ConfereCar-api`.
+- `MERCADOLIVRE_ACCESS_TOKEN` *(opcional)*: token OAuth do Mercado Livre para atualizar cestas de peças.
+- `FIPE_API_TOKEN` *(opcional)*: token da Parallelum FIPE v2 para limite maior de requisições.

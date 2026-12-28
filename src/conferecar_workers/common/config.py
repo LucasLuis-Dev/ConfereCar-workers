@@ -16,6 +16,11 @@ class WorkerSettings(BaseSettings):
     mercadolivre_access_token: str | None = None
     mercadolivre_base_url: str = "https://api.mercadolibre.com"
     fipe_base_url: str = "https://parallelum.com.br/fipe/api/v1"
+    fipe_v2_base_url: str = "https://fipe.parallelum.com.br/api/v2"
+    fipe_api_token: str | None = None
+
+    catalog_api_base_url: str = "http://localhost:8080"
+    worker_sync_secret: str | None = None
 
     youtube_api_key: str | None = None
 
